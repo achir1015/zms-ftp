@@ -1,4 +1,11 @@
 # 資料助秘FTP伺服器
+<img width="512" height="512" alt="image" src="https://github.com/user-attachments/assets/1d128907-c740-47b0-991c-273d58909853" />
+<img width="1917" height="1079" alt="image" src="https://github.com/user-attachments/assets/6567ffa6-47a1-432f-87cb-aff0bab1c8f6" />
+說明
+
+
+https://github.com/user-attachments/assets/4cd5a150-e075-4457-af2a-9aef83e0b5a2
+
 
 臨時、快速架設的區網 FTP 伺服器：上課教學、遊覽車、營隊戶外活動，同一個網路的電腦與手機都能連。
 
