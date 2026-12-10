@@ -37,7 +37,16 @@
 
   async function start() {
     try { INFO = await api('info' + (TOK ? '?t=' + TOK : '')); } catch (e) { $('#main').append(h('div', { class: 'card' }, '無法連到伺服器：' + e.message)); return; }
-    if (INFO.emergency) { const b = $('#banner'); b.textContent = '🚨 伺服器空間緊急控管中，暫停上傳（下載照常）。' + (INFO.emergency_reason || ''); b.classList.remove('hide'); }
+    if (INFO.emergency) {
+      const b = $('#banner');
+      if (INFO.moved) {
+        b.innerHTML = '';
+        b.append('↪ 這台伺服器空間不足，上傳已轉到「' + INFO.moved.name + '」（帳號密碼相同）。 ');
+        const a = document.createElement('a'); a.href = INFO.moved.web; a.textContent = '改連 ' + INFO.moved.web; a.style.color = 'inherit'; a.style.fontWeight = '700';
+        b.append(a);
+      } else b.textContent = '🚨 伺服器空間緊急控管中，暫停上傳（下載照常）。' + (INFO.emergency_reason || '');
+      b.classList.remove('hide');
+    }
     if (INFO.user) browse(location.hash.slice(1) ? decodeURIComponent(location.hash.slice(1)) : '/'); else login();
   }
 

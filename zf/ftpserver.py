@@ -57,7 +57,10 @@ class DBAuthorizer:
         return "elradfmw"
 
     def get_msg_login(self, username):
-        return ctx.options().get("banner") or "Welcome"
+        from . import peers
+        msg = ctx.options().get("banner") or "Welcome"
+        hint = peers.moved_hint()
+        return msg + ("\n" + hint if hint else "")
 
     def get_msg_quit(self, username):
         return "再見！"

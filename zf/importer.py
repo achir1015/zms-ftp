@@ -370,7 +370,11 @@ def _do_chunk(r, rows, target_dir, pre, post, engines, conflict, opts):
     else:
         for it in live:
             _step(it, "匯入前掃毒", True, "這一批設定為不掃毒")
-    # ② 複製進分享區
+    # ② 複製進分享區（匯入點已轉到別台時：送過去，由那一台掃毒後放進它的分享區）
+    fwd = json.loads(r["options"] or "{}").get("forward_to")
+    if fwd and live:
+        _forward(r, live, fwd)
+        return
     copied = []
     for it in live:
         if _status(r["id"]) != "running":
@@ -434,6 +438,44 @@ def _do_chunk(r, rows, target_dir, pre, post, engines, conflict, opts):
         for it in copied:
             _step(it, "匯入後掃毒", True, "這一批設定為不再掃描")
             _save_item(it, "done", it["dest"])
+
+
+def _forward(r, live, pid):
+    from . import peers
+    name = json.loads(r["options"] or "{}").get("forward_name") or pid
+    sent = {}
+    for it in live:
+        if _status(r["id"]) != "running":
+            _save_item(it, "pending")
+            continue
+        _save_item(it, "copying")
+        rel = "/".join([x for x in r["target"].split("/") if x] + it["rel"].split("/"))
+        t0 = time.time()
+        try:
+            tid = peers.send_file(pid, it["src"], rel)
+            _step(it, "複製", True, "↪ 已送到「%s」（%.1f 秒）" % (name, time.time() - t0))
+            ctx.base(r["uid"]).transfer("匯入:" + r["mark"], "本機", "upload", "→%s:/%s" % (name, rel), it["size"],
+                                        time.time() - t0, "ok", "匯入點已轉到「%s」" % name, "peer")
+            sent[tid] = it
+        except Exception as e:
+            _step(it, "複製", False, "送到「%s」失敗：%s" % (name, e))
+            _save_item(it, "failed")
+    if not sent:
+        return
+    for it in sent.values():
+        _save_item(it, "checking")
+    res = peers.wait_results(pid, list(sent))
+    for tid, it in sent.items():
+        st, note = res.get(tid, ("timeout", ""))
+        if st == "ok":
+            _step(it, "匯入後掃毒", True, "「%s」掃毒沒有問題，已放進它的分享區" % name)
+            _save_item(it, "done", "%s:/%s" % (name, it["rel"]))
+        elif st == "timeout":
+            _step(it, "匯入後掃毒", True, "「%s」還在掃毒，結果請看它的觀測視窗" % name)
+            _save_item(it, "done", "%s:/%s" % (name, it["rel"]))
+        else:
+            _step(it, "匯入後掃毒", False, "「%s」掃毒發現問題：%s" % (name, note))
+            _save_item(it, "infected")
 
 
 def _av_locked(p):

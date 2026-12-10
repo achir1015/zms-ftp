@@ -7,7 +7,7 @@
   const UI = global.UI;
   const F = global.F;
 
-  const ACT = { cancel: '取消安排', pause: '暫停', resume: '繼續', next: '下一步', retry: '重試失敗的', run_now: '立刻執行' };
+  const ACT = { forward: '↪ 轉到其他伺服器', cancel: '取消安排', pause: '暫停', resume: '繼續', next: '下一步', retry: '重試失敗的', run_now: '立刻執行' };
 
   const Page = {
     async render(main, arg) {
@@ -59,6 +59,7 @@
       if (st === 'paused' && r.options.step) acts.push('next');
       if (st === 'scheduled' && r.run_at) acts.push('run_now');
       if (['partial', 'failed', 'waiting'].includes(st)) acts.push('retry');
+      if (!['done', 'cancelled'].includes(st) && P.desktop) acts.push('forward');
       if (!['done', 'cancelled'].includes(st)) acts.push('cancel');
       const stepNames = ['檢查來源', '匯入前掃毒', '複製', '匯入後掃毒'];
       const tb = h('tbody');
@@ -87,6 +88,7 @@
           h('thead', {}, h('tr', {}, ['檔案', '大小', '狀態', '步驟', '最後結果'].map((x) => h('th', {}, x)))), tb))));
     },
     async act(r, a) {
+      if (a === 'forward') return this.forward(r);
       if (a === 'cancel' && !(await UI.confirm('用匯入標記 ' + r.mark + ' 取消這一批？還沒匯入的檔案不會匯入（已經匯入的保留）。', '取消安排'))) return;
       try { const x = await P.api('import_control', { id: r.mark, action: a }); UI.toast(r.mark + '：' + (x.message || ACT[a]), 'ok'); } catch (e) { UI.toast(e.message, 'err'); }
       await this.load(); this.open(r.id);
@@ -128,6 +130,19 @@
           UI.alert('匯入標記：' + r.mark + '\n共 ' + r.total + ' 個檔案。\n\n之後可以用這個標記查詢進度或取消安排。', '✅ 已建立匯入排程');
           await this.load(); this.open(r.id);
         } catch (e) { UI.toast(e.message, 'err'); return false; }
+      } }] });
+    },
+    async forward(r) {
+      let d;
+      try { d = await P.get('cluster'); } catch (e) { return UI.toast(e.message, 'err'); }
+      const list = d.rows.filter((x) => !x.me && x.paired && x.online);
+      if (!list.length) return UI.alert('還沒有已配對、在線上的其他伺服器。請到「🖧 多台伺服器」輸入對方的六碼配對。', '↪ 轉到其他伺服器');
+      const to = h('select', {}, list.map((x) => h('option', { value: x.id }, x.name + '（' + x.ip + '・剩 ' + F.size(x.free || 0) + (x.emergency ? '・緊急控管中' : '') + '）')));
+      UI.dialog({ title: '↪ 把匯入點轉到其他伺服器', width: '520px', body: h('div', { class: 'form' },
+        h('p', {}, r.mark + '「' + r.name + '」還沒匯入的檔案，會在這台做匯入前掃毒後，送到另一台（由那一台掃毒後放進它的分享區，路徑相同）。'),
+        h('label', {}, '轉到', to)),
+      buttons: [{ text: '取消' }, { text: '轉移', cls: 'primary', onclick: async () => {
+        try { const x = await P.api('import_forward', { import: r.id, id: to.value }); UI.toast(x.mark + ' 已轉到「' + x.to + '」', 'ok'); await this.load(); this.open(r.id); } catch (e) { UI.toast(e.message, 'err'); return false; }
       } }] });
     },
     onDrop(paths) { this.create(paths); },

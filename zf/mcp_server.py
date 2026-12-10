@@ -70,6 +70,8 @@ TOOLS = [
     ("decide_threat", "決定等待中的病毒檔：delete 刪除、keep 保留放回、quarantine 留在隔離區。請先問過使用者。",
      _p("", ["id", "action"], id=N("pending_threats 的 id"), action=S("動作", enum=["delete", "keep", "quarantine"]))),
     ("disk_usage", "查看分享區磁碟空間、警戒線、是否緊急控管；detail=true 另列大資料夾與大檔案。", _p(detail=B("列出明細"))),
+    ("list_servers", "列出同一個網域的所有資料助秘FTP伺服器（me=true 是目前這台）：空間、連線、匯入佇列、掃毒佇列、是否配對，並分析瓶頸、給建議（tips 依嚴重度排序）。", _p()),
+    ("forward_import", "把一批匯入（編號或匯入標記）的匯入點轉到另一台已配對的伺服器（server_id 從 list_servers 取得）。", _p("", ["import", "server_id"], **{"import": S("匯入編號或匯入標記"), "server_id": S("目標伺服器 id")})),
     ("set_emergency", "啟動或解除緊急控管（啟動後暫停所有上傳與匯入）。", _p("", ["on"], on=B("true 啟動"), reason=S("原因"))),
     ("ftp_client_list", "（通用 FTP 用戶端）連到任何 FTP 伺服器，列出資料夾。", _p("", ["host"], path=S("遠端路徑"), **FTPARGS)),
     ("ftp_client_download", "（通用 FTP 用戶端）從任何 FTP 伺服器下載檔案到這台電腦。",

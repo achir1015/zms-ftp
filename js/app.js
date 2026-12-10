@@ -10,7 +10,7 @@
   App.mini = MINI;
   const TABS = [
     ['home', '🏠 首頁', null], ['monitor', '📡 觀測視窗', 'SRV'], ['accounts', '👥 FTP 帳號', 'ACC'], ['files', '📂 分享區', 'FILE'],
-    ['imports', '📥 匯入排程', 'IMP'], ['antivirus', '🛡️ 防毒中心', 'SCAN'], ['space', '💽 空間控管', 'SPACE'], ['admin', '⚙️ 系統', null],
+    ['imports', '📥 匯入排程', 'IMP'], ['antivirus', '🛡️ 防毒中心', 'SCAN'], ['space', '💽 空間控管', 'SPACE'], ['cluster', '🖧 多台伺服器', 'SRV'], ['admin', '⚙️ 系統', null],
   ];
 
   App.register = (name, page) => { App.pages[name] = page; };
@@ -33,6 +33,7 @@
     nav.innerHTML = '';
     for (const [p, label, func] of TABS) {
       if (func && !P.can(func, 1)) continue;
+      if (p === 'cluster' && !P.desktop) continue;
       nav.append(h('button', { 'data-p': p, onclick: () => App.go(p) }, label,
         p === 'antivirus' ? h('span', { class: 'badge-n hide', id: 'threatBadge' }) : null,
         p === 'monitor' ? h('span', { class: 'badge-n hide', id: 'connBadge' }) : null));
@@ -169,7 +170,8 @@
       const l = $('#srvLight');
       const on = d.ftp || d.web;
       l.className = 'srv-light' + (d.emergency ? ' emg' : on ? ' on' : '');
-      l.textContent = d.emergency ? '緊急控管中' : on ? '伺服器運作中・' + d.conns + ' 人連線' : '伺服器已停止';
+      l.textContent = (d.others || d.paired ? '📍 目前伺服器：' + d.server_name + '・' : '') + (d.emergency ? '緊急控管中' + (d.moved ? '（已轉到「' + d.moved.name + '」）' : '') : on ? '伺服器運作中・' + d.conns + ' 人連線' : '伺服器已停止');
+      l.title = '目前伺服器：' + (d.server_name || '') + '（按一下回首頁）';
       const tb = $('#threatBadge');
       if (tb) { tb.textContent = d.pending_threats; tb.classList.toggle('hide', !d.pending_threats); }
       const cb = $('#connBadge');

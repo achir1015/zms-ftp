@@ -155,6 +155,10 @@ def upload_blocked(acc, opts=None):
     """要不要擋下這次上傳：回傳原因文字（空字串＝可以上傳）。"""
     opts = opts or ctx.options()
     if opts.get("emergency"):
+        from . import peers
+        hint = peers.moved_hint()
+        if hint:
+            return hint
         return "伺服器空間緊急控管中，暫停上傳（%s）" % (opts.get("emergency_reason") or "管理者手動啟動")
     q = int(acc.get("quota_mb") or 0)
     if q and quota_used(acc, opts) >= q * 1024 * 1024:

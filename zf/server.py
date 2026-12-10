@@ -240,6 +240,11 @@ def api_dashboard(h, q, body):
     st["space"] = {k: v for k, v in space.status().items() if k != "hist"}
     st["import_running"] = importer.STATE["running"]
     st["sim"] = bool(STATE.get("sim") and STATE["sim"].is_alive())
+    from . import peers
+    st["server_name"] = peers.my_name()
+    st["others"] = len([x for x in peers.seen() if x["online"]])
+    st["paired"] = len(peers.peers())
+    st["moved"] = peers.moved_info()
     return st
 
 
@@ -326,10 +331,13 @@ def api_firewall(h, q, body):
     if body.get("add"):
         a.need("SRV", 2)
         o = a.options()
-        ports = "%d,%d-%d,%d" % (o["ftp_port"], o["passive_from"], o["passive_to"], o["web_port"])
+        ports = "%d,%d-%d,%d,%d" % (o["ftp_port"], o["passive_from"], o["passive_to"], o["web_port"], int(o.get("peer_port") or 8022))
         prof = "any" if body.get("public") else "private,domain"
+        from .peers import DISCO_PORT
         cmd = ('netsh advfirewall firewall delete rule name="{n}" & netsh advfirewall firewall add rule name="{n}" '
-               'dir=in action=allow protocol=TCP localport={p} profile={pr}').format(n=name, p=ports, pr=prof)
+               'dir=in action=allow protocol=TCP localport={p} profile={pr} & '
+               'netsh advfirewall firewall delete rule name="{n}（找伺服器）" & netsh advfirewall firewall add rule name="{n}（找伺服器）" '
+               'dir=in action=allow protocol=UDP localport={u} profile={pr}').format(n=name, p=ports, pr=prof, u=DISCO_PORT)
         ps = "Start-Process cmd -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '/c %s'" % cmd.replace("'", "''")
         r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
                            creationflags=NO_WINDOW, timeout=180)
@@ -541,8 +549,15 @@ def api_import_preview(h, q, body):
 def api_import_create(h, q, body):
     from . import importer
     a = _sess(h, q)
-    return importer.create(a, body.get("sources"), body.get("target") or "", body.get("run_at") or None,
-                           body.get("options") or {}, body.get("name") or "")
+    r = importer.create(a, body.get("sources"), body.get("target") or "", body.get("run_at") or None,
+                        body.get("options") or {}, body.get("name") or "")
+    if a.options().get("emergency"):                     # 空間不足：新的匯入直接送到接手的伺服器
+        from . import peers
+        t = peers.redirect_target()
+        if t:
+            peers.forward_import(r["id"], t["id"], auto=True)
+            r["forward"] = t["name"]
+    return r
 
 
 def api_import_control(h, q, body):
@@ -783,7 +798,7 @@ def api_native(h, q, body):
     if what == "fullscreen":
         return nat.set_fullscreen(bool(body.get("on")))
     if what == "mini_monitor":
-        return nat.mini_monitor()
+        return nat.mini_monitor(body.get("peer") or "", body.get("name") or "")
     raise BizError("沒有這個功能")
 
 
@@ -894,10 +909,109 @@ def mcp_call(tool, args):
     return mcp_tools.call(tool, args or {}, STATE)
 
 
+# ================================================================ 同網域多台伺服器
+def api_cluster(h, q, body):
+    """多台伺服器總表：各台狀態、瓶頸、建議、我的配對碼、搬移工作。"""
+    from . import peers
+    a = _sess(h, q)
+    a.need("SRV", 1)
+    d = peers.overview()
+    if not a.can("SRV", 2):
+        d["code"] = dict(code="??????", mode=d["code"]["mode"], left=0)
+    return d
+
+
+def api_peer_code(h, q, body):
+    from . import peers
+    a = _sess(h, q)
+    a.need("SRV", 2)
+    if body.get("mode") in ("random", "fixed"):
+        fx = str(body.get("fixed") or "").strip()
+        if body["mode"] == "fixed" and not (len(fx) == 6 and fx.isdigit()):
+            raise BizError("固定六碼要是 6 位數字")
+        a.set_options(dict(pair_mode=body["mode"], pair_fixed=fx if body["mode"] == "fixed" else ""))
+        ctx.invalidate()
+        a.log("peer_code", body["mode"])
+    return peers.pair_code(refresh=bool(body.get("refresh")))
+
+
+def api_peer_settings(h, q, body):
+    a = _sess(h, q)
+    a.need("SRV", 2)
+    patch = {}
+    if "server_name" in body:
+        patch["server_name"] = str(body["server_name"] or "").strip()[:40]
+    if "redirect_auto" in body:
+        patch["redirect_auto"] = bool(body["redirect_auto"])
+    if "redirect_to" in body:
+        patch["redirect_to"] = str(body["redirect_to"] or "")
+    a.set_options(patch)
+    ctx.invalidate()
+    a.log("peer_settings", "", json.dumps(patch, ensure_ascii=False))
+    return {}
+
+
+def api_peer_pair(h, q, body):
+    from . import peers
+    a = _sess(h, q)
+    a.need("SRV", 2)
+    r = peers.pair(body.get("code"), pid=body.get("id") or "", ip=(body.get("ip") or "").strip(), port=body.get("port") or 0)
+    a.log("peer_pair", r["name"])
+    return r
+
+
+def api_peer_unpair(h, q, body):
+    from . import peers
+    a = _sess(h, q)
+    a.need("SRV", 2)
+    peers.unpair(body.get("id"))
+    a.log("peer_unpair", body.get("id"))
+    return {}
+
+
+def api_peer_monitor(h, q, body):
+    """看別台的觀測視窗（經過這台轉送，要先配對）。"""
+    from . import peers
+    a = _sess(h, q)
+    a.need("SRV", 1)
+    pid = q.get("id") or body.get("id")
+    d = peers.call(pid, "GET", "/peer/monitor?since_event=%s&since_xfer=%s" % (int(q.get("since_event") or 0), int(q.get("since_xfer") or 0)))
+    d["peer"] = dict(id=pid, name=(d.get("info") or {}).get("name"))
+    return d
+
+
+def api_peer_move(h, q, body):
+    from . import peers
+    a = _sess(h, q)
+    a.need("FILE", 2)
+    job = peers.start_move(body.get("id"), body.get("code"), body.get("paths") or [], body.get("mode") or "move",
+                           body.get("dest") or "", a.user["uid"])
+    a.log("peer_move", job["peer_name"], "%s %d 個檔案" % (job["mode"], job["total"]))
+    return dict(id=job["id"], total=job["total"], peer_name=job["peer_name"])
+
+
+def api_peer_jobs(h, q, body):
+    from . import peers
+    a = _sess(h, q)
+    a.need("SRV", 1)
+    if body.get("cancel") and body["cancel"] in peers.JOBS:
+        peers.JOBS[body["cancel"]]["status"] = "cancel"
+    return list(peers.JOBS.values())[-10:][::-1]
+
+
+def api_import_forward(h, q, body):
+    from . import peers
+    a = _sess(h, q)
+    a.need("IMP", 2)
+    r = peers.forward_import(body.get("import"), body.get("id"), who=a.user["name"])
+    a.log("import_forward", r["mark"], r["to"])
+    return r
+
+
 ROUTES = {n[4:]: f for n, f in globals().items() if n.startswith("api_") and callable(f)}
 GET_OK = {"state", "users", "audit", "company", "pref", "dashboard", "monitor", "transfers", "qr", "accounts", "files",
           "imports", "import_get", "scan_status", "scan_logs", "space", "shell_status", "shell_poll", "update_check",
-          "mcp_info", "firewall"}
+          "mcp_info", "firewall", "cluster", "peer_monitor", "peer_jobs"}
 RAW = {"qr"}
 
 
@@ -1056,6 +1170,9 @@ def start_database(st=None):
         uploads.start()
         importer.start()
         space.start()
+        if not os.environ.get("ZF_NO_PEERS"):
+            from . import peers
+            peers.start()
         ctx.event("資料助秘FTP伺服器 %s 已開啟，分享區：%s" % (APP_VERSION, ctx.share_root()))
         if ctx.options().get("autostart_server"):
             from . import ftpserver, webshare
@@ -1071,8 +1188,9 @@ def start_database(st=None):
 
 def stop_all():
     try:
-        from . import demo, ftpserver, importer, space, uploads, webshare
+        from . import demo, ftpserver, importer, peers, space, uploads, webshare
         demo.SIM["stop"] = True
+        peers.stop()
         ftpserver.stop()
         webshare.stop()
         importer.stop()

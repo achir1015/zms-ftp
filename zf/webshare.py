@@ -223,7 +223,7 @@ class H(BaseHTTPRequestHandler):
                                  anonymous=bool(opts.get("anonymous")), emergency=bool(opts.get("emergency")),
                                  emergency_reason=opts.get("emergency_reason", ""), ftp_port=int(opts.get("ftp_port") or 2121),
                                  helper_url=ctx.HELPER_URL, helper_ios=ctx.HELPER_IOS,
-                                 user=_user(s) if s else None))
+                                 moved=_moved(), user=_user(s) if s else None))
         s = self._sess(q)
         if name == "list":
             d = self._path(s, q.get("path", "/"))
@@ -419,6 +419,14 @@ class H(BaseHTTPRequestHandler):
         TOKENS[tok] = dict(acc=acc, ip=ip, t=time.time(), last=time.time(), pw=body.get("pw") or "", xfer=None)
         ctx.base().transfer(acc["uname"], ip, "login", note=acc.get("name", ""), via="web")
         return dict(token=tok, user=_user(TOKENS[tok]))
+
+
+def _moved():
+    try:
+        from . import peers
+        return peers.moved_info()
+    except Exception:
+        return None
 
 
 def _user(s):

@@ -21,6 +21,7 @@ const CORE = [
   'js/app.js',
   'js/pages/accounts.js',
   'js/pages/admin.js',
+  'js/pages/cluster.js',
   'js/pages/antivirus.js',
   'js/pages/files.js',
   'js/pages/home.js',

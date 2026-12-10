@@ -63,6 +63,13 @@ DEFAULT_OPTIONS = {
     "readonly_dirs": ["公開資料"],      # 唯讀資料夾：只有老師／領隊可以放檔案，其他人只能下載
     "private_dirs": ["個人資料夾"],     # 私人資料夾：裡面每個子資料夾只有同名帳號（和老師／領隊）看得到
     "ftp_encoding": "auto",            # auto 自動（UTF-8，遇到舊版 Windows 檔案總管改用 Big5）、utf8、big5
+    # 同網域多台伺服器（zf/peers.py）
+    "server_name": "",                 # 這台在網路上顯示的名稱（空白＝電腦名稱）
+    "peer_port": 8022,                 # 伺服器之間互相連線的連接埠
+    "pair_mode": "random",             # random 隨機六碼（用過就換）、fixed 固定六碼
+    "pair_fixed": "",
+    "redirect_auto": True,             # 空間不足時自動把上傳與匯入轉到其他已配對的伺服器
+    "redirect_to": "",                 # 指定轉到哪一台（空白＝自動選剩餘空間最多的）
 }
 
 # 情境範本：一鍵建立帳號與資料夾（上課、遊覽車、營隊）

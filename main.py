@@ -39,7 +39,7 @@ class NativeApi:
 
     def __init__(self):
         self._window = None
-        self._mini = None
+        self._minis = {}
 
     def pick_files(self, kind="any", multiple=True):
         import webview
@@ -82,24 +82,30 @@ class NativeApi:
             w.toggle_fullscreen()
         return True
 
-    def mini_monitor(self):
-        """觀測小視窗：一直在最上層，放在螢幕角落看連線與速度。"""
+    def mini_monitor(self, peer="", name=""):
+        """觀測小視窗：一直在最上層，放在螢幕角落看連線與速度。peer＝同網域另一台伺服器（每台各開一個視窗）。"""
+        import urllib.parse
         import webview
-        if self._mini is not None:
+        key = peer or "me"
+        wins = self._minis
+        if wins.get(key) is not None:
             try:
-                self._mini.restore()
-                self._mini.show()
+                wins[key].restore()
+                wins[key].show()
                 return True
             except Exception:
-                self._mini = None
+                wins.pop(key, None)
         url = self._window.get_current_url().split("#")[0]
-        url += ("&" if "?" in url else "?") + "mini=1#monitor"
-        w = webview.create_window("FTP 觀測視窗", url, width=460, height=640, min_size=(360, 420), on_top=True,
-                                  background_color="#0f172a")
-        self._mini = w
+        url = url.split("&mini=")[0].split("&peer=")[0]
+        url += ("&" if "?" in url else "?") + "mini=1" + ("&peer=" + urllib.parse.quote(peer) if peer else "") + "#monitor"
+        n = len(wins)
+        title = ("觀測：" + (name or peer)) if peer else "📍 目前伺服器 觀測視窗"
+        w = webview.create_window(title, url, width=460, height=640, min_size=(360, 420), on_top=True,
+                                  background_color="#0f172a", x=40 + n * 470 if n < 4 else None, y=60 if n < 4 else None)
+        wins[key] = w
 
         def closed():
-            self._mini = None
+            wins.pop(key, None)
         w.events.closed += closed
         return True
 
@@ -230,9 +236,9 @@ def run_desktop(shell_cmd=None):
                                 background_color="#f8fafc", text_select=True, maximized=True)
 
     def on_closing():
-        if api._mini is not None:
+        for w in list(api._minis.values()):
             try:
-                api._mini.destroy()
+                w.destroy()
             except Exception:
                 pass
     win.events.closing += on_closing

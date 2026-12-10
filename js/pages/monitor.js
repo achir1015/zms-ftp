@@ -7,9 +7,13 @@
   const UI = global.UI;
   const F = global.F;
 
+  const URLPEER = new URLSearchParams(location.search).get('peer') || '';
+
   const Page = {
-    async render(main) {
+    async render(main, arg) {
       this.main = main;
+      this.peer = URLPEER || (arg && arg.peer) || '';
+      this.peerName = (arg && arg.name) || '';
       this.sinceEv = 0; this.sinceX = 0;
       this.kpis = h('div', { class: 'mon-top' });
       this.cv = h('canvas', { class: 'speed-chart', width: 900, height: 170 });
@@ -21,9 +25,11 @@
       this.simBtn = h('button', { class: 'full-only', onclick: () => this.simulate() }, '🧪 模擬連線');
       main.append(
         h('div', { class: 'row-flex', style: { marginBottom: '10px' } },
-          h('h2', { class: 'grow', style: { margin: 0 } }, mini ? '📡 FTP 觀測' : '📡 觀測視窗'),
-          !mini && P.desktop ? h('button', { onclick: () => P.api('native', { what: 'mini_monitor' }) }, '🪟 觀測小視窗') : null,
-          !mini && P.can('SRV', 2) ? this.simBtn : null),
+          this.titleEl = h('h2', { class: 'grow', style: { margin: 0 } }, this.peer ? '🖧 ' + (this.peerName || '其他伺服器') : (mini ? '📡 FTP 觀測' : '📡 觀測視窗')),
+          this.peer ? h('span', { class: 'srv-tag other' }, '🖧 其他伺服器（唯讀觀測）') : h('span', { class: 'srv-tag me' }, '📍 目前伺服器'),
+          !mini && P.desktop ? h('button', { onclick: () => P.api('native', { what: 'mini_monitor', peer: this.peer, name: this.peerName }) }, '🪟 觀測小視窗') : null,
+          !mini && this.peer ? h('button', { onclick: () => global.App.go('cluster') }, '↩ 回多台伺服器') : null,
+          !mini && !this.peer && P.can('SRV', 2) ? this.simBtn : null),
         this.kpis,
         h('div', { class: 'card' }, h('h3', { style: { marginTop: 0 } }, '即時速度（最近 2 分鐘）'), this.cv,
           h('div', { class: 'legend' }, h('span', {}, h('i', { style: { background: '#60a5fa' } }), '上傳'), h('span', {}, h('i', { style: { background: '#2dd4bf' } }), '下載'),
@@ -42,7 +48,14 @@
     async tick() {
       if (!this.main.isConnected) return this.leave();
       let d;
-      try { d = await P.get('monitor', { since_event: this.sinceEv, since_xfer: this.sinceX }); } catch (e) { return; }
+      try {
+        d = this.peer ? await P.get('peer_monitor', { id: this.peer, since_event: this.sinceEv, since_xfer: this.sinceX })
+          : await P.get('monitor', { since_event: this.sinceEv, since_xfer: this.sinceX });
+      } catch (e) {
+        if (this.peer) this.kpis.replaceChildren(h('div', { class: 'kpi', style: { gridColumn: '1/-1' } }, h('b', {}, '⚠ 連不到'), h('small', {}, e.message)));
+        return;
+      }
+      if (this.peer && d.peer && d.peer.name && !this.peerName) { this.peerName = d.peer.name; this.titleEl.textContent = '🖧 ' + d.peer.name; document.title = '觀測：' + d.peer.name; }
       const st = d.status;
       const last = d.speed[d.speed.length - 1] || [0, 0, 0, 0];
       const kp = (n, t, cls) => h('div', { class: 'kpi ' + (cls || '') }, h('b', {}, n), h('small', {}, t));
@@ -80,7 +93,7 @@
         h('div', {}, h('b', {}, c.name || c.user || '（尚未登入）'), ' ', h('small', {}, (c.user ? c.user + '・' : '') + c.ip + '・' + (c.via === 'web' ? '網頁' : 'FTP') + '・' + F.dur(c.since)),
           c.xfer ? h('div', { class: 'xfer' + (c.xfer.op === 'download' ? ' dn' : '') }, (c.xfer.op === 'download' ? '⬇ ' : '⬆ ') + F.base(c.xfer.path) + '　' + F.size(c.xfer.bytes) + '　' + F.speed(c.xfer.speed))
             : h('div', { class: 'small muted' }, c.cwd ? '在 ' + c.cwd : '閒置')),
-        P.can('SRV', 2) && !global.App.mini ? h('button', { class: 'small', onclick: async () => {
+        P.can('SRV', 2) && !global.App.mini && !this.peer ? h('button', { class: 'small', onclick: async () => {
           if (!(await UI.confirm('中斷「' + (c.name || c.user || c.ip) + '」的連線？', '中斷連線'))) return;
           await P.api('kick', { id: c.id }); UI.toast('已中斷', 'ok');
         } }, '中斷') : h('span'))));

@@ -155,4 +155,15 @@ def call(tool, a, state):
         space.set_emergency(bool(a.get("on")), a.get("reason") or "AI 助理（MCP）啟動")
         ctx.event("緊急控管%s（MCP）" % ("啟動" if a.get("on") else "解除"), "warn", "space")
         return dict(emergency=bool(a.get("on")))
+    if tool == "list_servers":
+        from . import peers
+        d = peers.overview()
+        d.pop("code", None)
+        for r in d["rows"]:
+            r.pop("tok_in", None)
+            r.pop("tok_out", None)
+        return d
+    if tool == "forward_import":
+        from . import peers
+        return peers.forward_import(a.get("import"), a.get("server_id"), who="AI 助理（MCP）")
     raise BizError("沒有這個工具：%s" % tool)
