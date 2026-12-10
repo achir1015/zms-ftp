@@ -109,6 +109,7 @@
   };
 
   App.start = async function () {
+    const bv = $('#brandVer'); if (bv) { bv.textContent = 'v' + global.ZF_VERSION; bv.title = '按一下看版本與檢查更新'; bv.style.cursor = 'pointer'; bv.onclick = () => App.go('admin'); }
     document.title = MINI ? 'FTP 觀測視窗' : '資料助秘FTP伺服器';
     if (MINI) document.body.classList.add('mini');
     if (!P.desktop && !P.local) return renderNoDesktop();
