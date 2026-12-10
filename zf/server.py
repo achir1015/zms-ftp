@@ -8,6 +8,7 @@ import datetime
 import json
 import mimetypes
 import os
+import sys
 import secrets
 import subprocess
 import threading
@@ -689,7 +690,7 @@ def api_space_act(h, q, body):
 def api_shell_status(h, q, body):
     from . import shell
     _sess(h, q)
-    return dict(installed=shell.installed(), supported=os.name == "nt", helper=shell.helper_exe())
+    return dict(installed=shell.installed(), supported=os.name == "nt", helper=shell.helper_exe(), platform=sys.platform)
 
 
 def api_shell_install(h, q, body):
@@ -734,9 +735,7 @@ def api_helper_launch(h, q, body):
     """打開「小柯機器人FTP助手」（沒裝就開下載頁）。"""
     from . import shell
     _sess(h, q)
-    exe = shell.helper_exe()
-    if exe:
-        subprocess.Popen([exe], creationflags=0x00000008 | 0x00000200 if os.name == "nt" else 0)
+    if shell.open_helper():
         return dict(launched=True)
     if STATE["native"]:
         STATE["native"].open_url(ctx.HELPER_URL)
@@ -747,7 +746,7 @@ def api_mcp_info(h, q, body):
     _sess(h, q)
     import sys
     if getattr(sys, "frozen", False):
-        cmd, args = os.path.join(program_dir(), "ZMSFtpMCP.exe"), []
+        cmd, args = os.path.join(program_dir(), "ZMSFtpMCP.exe" if os.name == "nt" else "ZMSFtpMCP"), []
     else:
         cmd, args = sys.executable, [os.path.join(program_dir(), "mcp_main.py")]
     cfg = {"mcpServers": {"zms-ftp": {"command": cmd, "args": args}}}

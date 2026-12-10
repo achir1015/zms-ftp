@@ -28,8 +28,13 @@ iPhone／iPad：<https://apps.apple.com/tw/app/id6833313649>
 
 ## 下載
 
-Windows 11：到 [Releases](https://github.com/achir1015/zms-ftp/releases/latest) 下載 `ZMSFtp-Setup-<版本>.exe`。
-MacBook Pro、線上版、iPhone／iPad、Android 版陸續推出。
+| 平台 | 下載 |
+|---|---|
+| Windows 11 | [Releases](https://github.com/achir1015/zms-ftp/releases/latest) 的 `ZMSFtp-Setup-<版本>.exe` |
+| macOS（Intel／Apple 晶片） | [Releases](https://github.com/achir1015/zms-ftp/releases/latest) 的 `ZMSFtp-<版本>-mac.dmg`（Apple 公證） |
+| 線上版 | <https://achir1015.github.io/zms-ftp/>（在瀏覽器裡練習與體驗；檔案存在這台瀏覽器，不能真的開 FTP） |
+
+iPhone／iPad、Android 版陸續推出。
 
 ## 開發
 

@@ -174,13 +174,9 @@ def _forward_to_running(cmd):
 
 def run_helper():
     """右鍵「小柯機器人FTP助手」：有裝就打開，沒裝就開下載頁。"""
-    import subprocess
     import webbrowser
     from zf import ctx, shell
-    exe = shell.helper_exe()
-    if exe:
-        subprocess.Popen([exe], creationflags=0x00000008 | 0x00000200 if os.name == "nt" else 0)
-    else:
+    if not shell.open_helper():
         webbrowser.open(ctx.HELPER_URL)
 
 

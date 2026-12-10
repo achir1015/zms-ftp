@@ -110,7 +110,7 @@
   App.start = async function () {
     document.title = MINI ? 'FTP 觀測視窗' : '資料助秘FTP伺服器';
     if (MINI) document.body.classList.add('mini');
-    if (!P.desktop) return renderNoDesktop();
+    if (!P.desktop && !P.local) return renderNoDesktop();
     const st = await waitReady();
     if (!st) return;
     if (st.user && P.sid) P.user = st.user;
@@ -125,6 +125,10 @@
     P.onLoggedOut = () => { UI.toast('登入已過期，請重新登入', 'err'); setTimeout(() => location.reload(), 1500); };
     $('#splash').remove();
     buildTabs();
+    if (P.local) {
+      onlineBanner();
+      if ('serviceWorker' in navigator && !P.mobileApp && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => 0);
+    }
     if (MINI) { await App.go('monitor'); return; }
     const first = (location.hash.slice(1) || 'home').split('/')[0];
     await App.go(App.pages[first] ? first : 'home');
@@ -134,6 +138,15 @@
     setTimeout(App.checkUpdate, 3000);
     setTimeout(() => global.Guide && global.Guide.autoStart(), 1200);
   };
+
+  function onlineBanner() {
+    if (sessionStorage.getItem('zf.hideOnline')) return;
+    const b = h('div', { class: 'online-bar' },
+      h('span', { class: 'grow' }, '🌐 線上版：在瀏覽器裡練習與體驗（檔案存在這台瀏覽器）。瀏覽器不能真的開 FTP，要讓別人連進來請安裝電腦版。'),
+      h('button', { class: 'small primary', onclick: () => P.openUrl('https://github.com/achir1015/zms-ftp/releases/latest') }, '⬇ 下載電腦版（Windows／Mac）'),
+      h('button', { class: 'small', onclick: () => { sessionStorage.setItem('zf.hideOnline', '1'); b.remove(); } }, '✕'));
+    $('#main').before(b);
+  }
 
   function renderNoDesktop() {
     $('#splash').remove();

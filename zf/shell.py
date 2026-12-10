@@ -37,6 +37,12 @@ def command_base():
 
 def helper_exe():
     """找「小柯機器人FTP助手」安裝在哪裡（沒裝回傳空字串）。"""
+    if sys.platform == "darwin":
+        for c in ("/Applications/小柯機器人FTP助手.app", os.path.expanduser("~/Applications/小柯機器人FTP助手.app"),
+                  "/Applications/XiaokeFTP.app"):
+            if os.path.isdir(c):
+                return c
+        return ""
     cands = [os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "XiaokeFTP", "XiaokeFTP.exe"),
              os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "XiaokeFTP", "XiaokeFTP.exe"),
              os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "xiaoke-ftp", "XiaokeFTP.exe")]
@@ -62,6 +68,19 @@ def helper_exe():
         except Exception:
             pass
     return next((c for c in cands if c and os.path.isfile(c)), "")
+
+
+def open_helper():
+    """打開小柯機器人FTP助手；沒裝回傳 False。"""
+    import subprocess
+    exe = helper_exe()
+    if not exe:
+        return False
+    if sys.platform == "darwin":
+        subprocess.Popen(["open", exe])
+    else:
+        subprocess.Popen([exe], creationflags=0x00000008 | 0x00000200 if os.name == "nt" else 0)
+    return True
 
 
 def helper_icon():

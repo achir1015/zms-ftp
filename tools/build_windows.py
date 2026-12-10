@@ -31,8 +31,9 @@ def check_versions():
     import re
     js = re.search(r"ZF_VERSION = '([\d.]+)'", open(os.path.join(HERE, "js", "version.js"), encoding="utf-8").read()).group(1)
     vj = json.load(open(os.path.join(HERE, "version.json"), encoding="utf-8"))["version"]
-    if not (APP_VERSION == js == vj):
-        raise SystemExit("版本號不一致：zf=%s js=%s version.json=%s" % (APP_VERSION, js, vj))
+    sw = re.search(r"CACHE = 'zf-([\d.]+)'", open(os.path.join(HERE, "sw.js"), encoding="utf-8").read()).group(1)
+    if not (APP_VERSION == js == vj == sw):
+        raise SystemExit("版本號不一致：zf=%s js=%s version.json=%s sw.js=%s" % (APP_VERSION, js, vj, sw))
 
 
 def make_site(site):

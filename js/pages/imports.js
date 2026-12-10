@@ -96,7 +96,7 @@
       const srcBox = h('div', { class: 'srclist' });
       const info = h('div', { class: 'hint small' });
       const drawSrc = async () => {
-        srcBox.replaceChildren(...src.map((s, i) => h('div', { class: 'srcitem' }, h('span', {}, '📄'), h('div', { class: 'grow' }, s), h('button', { class: 'small', onclick: () => { src.splice(i, 1); drawSrc(); } }, '移除'))));
+        srcBox.replaceChildren(...src.map((s, i) => h('div', { class: 'srcitem' }, /^(📄|📁)/.test(s) ? null : h('span', {}, '📄'), h('div', { class: 'grow' }, s), h('button', { class: 'small', onclick: () => { src.splice(i, 1); drawSrc(); } }, '移除'))));
         if (!src.length) { info.textContent = '還沒選擇來源。'; return; }
         try { const p = await P.api('import_preview', { sources: src }); info.textContent = '共 ' + p.n + ' 個檔案，' + F.size(p.size) + (p.n > p.sample.length ? '（只列出前幾個）' : '') + '：' + p.sample.slice(0, 8).join('、'); } catch (e) { info.textContent = e.message; }
       };
@@ -114,7 +114,7 @@
           h('button', { class: 'small', onclick: async () => { const r = await P.pickFiles('any', true); r.forEach((x) => src.includes(x) || src.push(x)); drawSrc(); } }, '＋ 檔案'),
           h('button', { class: 'small', onclick: async () => { const r = await P.pickFolder(); if (r && !src.includes(r)) { src.push(r); drawSrc(); } } }, '＋ 資料夾')),
         srcBox, info,
-        h('p', { class: 'hint small' }, '來源可以是網路磁碟（例如 \\\\NAS\\共用）或隨身碟。執行時找不到來源（網路斷了、隨身碟拔掉），會顯示「等待來源」並每分鐘再試，一小時後還找不到才標成失敗。'),
+        P.local ? h('p', { class: 'hint small' }, '線上版：來源是這台電腦上選的檔案或資料夾（也可以直接拖進視窗）。重新整理網頁後瀏覽器會忘記選過的檔案，排定的匯入會顯示「等待來源」，請重選。') : h('p', { class: 'hint small' }, '來源可以是網路磁碟（例如 \\\\NAS\\共用）或隨身碟。執行時找不到來源（網路斷了、隨身碟拔掉），會顯示「等待來源」並每分鐘再試，一小時後還找不到才標成失敗。'),
         h('label', {}, '名稱', name), h('label', {}, '匯入到', tgt),
         h('div', { class: 'row-flex' }, h('label', {}, '什麼時候', when), atWrap),
         h('label', {}, '同名檔案', conflict),

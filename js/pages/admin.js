@@ -10,8 +10,9 @@
       this.main = main;
       const tabs = [['about', '關於與更新']];
       if (P.desktop && P.can('SRV', 2)) tabs.push(['server', '伺服器設定']);
-      if (P.desktop) tabs.push(['shell', '右鍵選單與捷徑'], ['mcp', 'FTP MCP（AI 助理）']);
-      if (P.desktop && P.can('SYS', 2)) tabs.push(['demo', '虛擬範例']);
+      if (P.desktop) tabs.push(['shell', /Mac/.test(navigator.userAgent) ? 'Finder 與 Dock' : '右鍵選單與捷徑'], ['mcp', 'FTP MCP（AI 助理）']);
+      if ((P.desktop || P.local) && P.can('SYS', 2)) tabs.push(['demo', '虛擬範例']);
+      if (P.local) tabs.push(['online', '線上版資料']);
       if (P.desktop && P.can('SYS', 1)) tabs.push(['users', '管理程式的使用者'], ['company', '公司與備份'], ['audit', '操作紀錄']);
       this.bar = h('div', { class: 'subtabs' }, tabs.map(([k, t]) => h('button', { 'data-s': k, onclick: () => this.show(k) }, t)));
       this.body = h('div');
@@ -23,12 +24,20 @@
       this.body.innerHTML = '';
       this[k]();
     },
+    online() {
+      this.card('線上版的資料',
+        h('p', {}, '線上版沒有伺服器，所有資料（分享區的檔案、FTP 帳號、匯入排程、紀錄）都存在這台瀏覽器。換瀏覽器或清除網站資料就會不見。'),
+        h('p', {}, '真正要讓同一個網路的電腦和手機連進來，請安裝電腦版（Windows／Mac），手機和電腦再用「小柯機器人FTP助手」或瀏覽器連線。'),
+        h('div', { class: 'acts' },
+          h('button', { class: 'primary', onclick: () => P.openUrl('https://github.com/achir1015/zms-ftp/releases/latest') }, '⬇ 下載電腦版'),
+          h('button', { class: 'danger', onclick: async () => { if (!(await UI.confirm('清除這台瀏覽器裡線上版的全部資料（檔案、帳號、匯入排程、紀錄）？清除後無法復原。', '全部清除'))) return; await P.api('reset_all'); location.reload(); } }, '🗑 清除線上版全部資料')));
+    },
     card(title, ...kids) { const c = h('div', { class: 'card' }, h('h2', {}, title), ...kids); this.body.append(c); return c; },
 
     about() {
       this.card('資料助秘FTP伺服器',
         h('div', { class: 'about' }, h('img', { src: 'icons/icon-192.png', alt: '' }), h('div', {},
-          h('p', {}, '版本 ', h('b', {}, global.ZF_VERSION), '　電腦版（內建 MariaDB 資料庫）'),
+          h('p', {}, '版本 ', h('b', {}, global.ZF_VERSION), P.local ? '　線上版（資料存在這台瀏覽器）' : '　電腦版（內建 MariaDB 資料庫）'),
           h('p', {}, '開發：吳玉柱 先生 與 Claude AI Opus 5.5'),
           h('p', { class: 'muted small' }, 'FTP 引擎：pyftpdlib（MIT）。設計理念參考 SFTPGo（帳號虛擬資料夾、配額、事件與觀測），程式為自行撰寫。掃毒：Microsoft Defender、KicomAV（MIT）與內建規則。教學語音以 IndexTTS 依真人聲音樣本產生。'))),
         h('div', { class: 'acts' },
@@ -74,6 +83,15 @@
 
     async shell() {
       const s = await P.get('shell_status');
+      if (!s.supported) {
+        this.card('Mac 版的檔案整合',
+          h('p', {}, 'Mac 沒有 Windows 檔案總管的右鍵選單。要匯入檔案，可以直接把 Finder 裡的檔案或資料夾拖到本程式視窗，會自動開啟「新增匯入排程」。'),
+          h('p', {}, '小柯機器人FTP助手：', s.helper ? '✅ 已安裝（' + s.helper + '）' : '⚪ 這台 Mac 還沒安裝'),
+          h('div', { class: 'acts' }, h('button', { class: 'primary', onclick: async () => { const r = await P.api('helper_launch'); if (!r.launched) UI.toast('這台 Mac 還沒安裝，已打開下載頁', 'ok'); } }, s.helper ? '🧩 打開小柯機器人FTP助手' : '⬇ 下載小柯機器人FTP助手')));
+        this.card('Dock 與桌面', h('p', {}, '把「資料助秘FTP伺服器」從「應用程式」拖到 Dock 就能快速開啟；也可以按下面建立桌面替身。'),
+          h('div', { class: 'acts' }, h('button', { onclick: async () => { try { await P.api('shortcut'); UI.toast('已在桌面建立替身', 'ok'); } catch (e) { UI.toast(e.message, 'err'); } } }, '🖥 建立桌面替身')));
+        return;
+      }
       this.card('檔案總管右鍵選單',
         h('p', {}, '開啟後，在檔案總管按右鍵會出現兩個選單：'),
         h('ul', {},

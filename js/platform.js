@@ -18,6 +18,9 @@
     state: null,       // /api/state
     onLoggedOut: null,
   };
+  // 線上版（沒有 ?k=）：同一套畫面接到瀏覽器裡的「虛擬伺服器」（js/local.js，資料存在這台瀏覽器）
+  P.local = !KEY;
+  if (P.local) P.sid = 'local';
 
   P.setSession = (s) => { P.sid = s || ''; if (s) sessionStorage.setItem('zf_sid', s); else sessionStorage.removeItem('zf_sid'); };
 
@@ -38,9 +41,9 @@
     }
     return j.data;
   }
-  P.api = (name, body) => req(name, { method: 'POST', body: JSON.stringify(body || {}), headers: { 'X-Session': P.sid, 'Content-Type': 'application/json' } });
-  P.qr = async (text) => { const r = await fetch('/api/qr?k=' + encodeURIComponent(KEY) + '&text=' + encodeURIComponent(text)); return r.ok ? r.text() : ''; };
-  P.get = (name, params) => req(name, { method: 'GET' }, params ? '&' + new URLSearchParams(params).toString() : '');
+  P.api = (name, body) => (P.local ? global.Local.call(name, body || {}, {}) : req(name, { method: 'POST', body: JSON.stringify(body || {}), headers: { 'X-Session': P.sid, 'Content-Type': 'application/json' } }));
+  P.qr = async (text) => { if (P.local) return ''; const r = await fetch('/api/qr?k=' + encodeURIComponent(KEY) + '&text=' + encodeURIComponent(text)); return r.ok ? r.text() : ''; };
+  P.get = (name, params) => (P.local ? global.Local.call(name, {}, params || {}) : req(name, { method: 'GET' }, params ? '&' + new URLSearchParams(params).toString() : ''));
 
   /** 權限：線上版沒有帳號，一律可用；電腦版依使用者等級（0 無、1 查詢、2 維護） */
   P.level = (func) => {
@@ -115,10 +118,10 @@
   };
 
   /** 電腦版：選檔（多選）→ 路徑清單；kind：archive、any、media、zcpw、checksum、backup */
-  P.pickFiles = async (kind = 'any', multiple = true) => (P.desktop ? (await P.api('native', { what: 'pick_file', kind, multiple })) || [] : []);
-  P.pickFolder = async (start) => (P.desktop ? (await P.api('native', { what: 'pick_folder', start: start || '' })) || '' : '');
-  P.reveal = (path) => P.api('native', { what: 'reveal', path }).catch((e) => global.UI.toast(e.message, 'err'));
-  P.openPath = (path) => P.api('native', { what: 'open_path', path }).catch((e) => global.UI.toast(e.message, 'err'));
+  P.pickFiles = async (kind = 'any', multiple = true) => (P.local ? global.Local.pick(false, multiple) : P.desktop ? (await P.api('native', { what: 'pick_file', kind, multiple })) || [] : []);
+  P.pickFolder = async (start) => (P.local ? (await global.Local.pick(true, false))[0] || '' : P.desktop ? (await P.api('native', { what: 'pick_folder', start: start || '' })) || '' : '');
+  P.reveal = (path) => P.local ? global.Local.download(path) : P.api('native', { what: 'reveal', path }).catch((e) => global.UI.toast(e.message, 'err'));
+  P.openPath = (path) => P.local ? global.Local.download(path) : P.api('native', { what: 'open_path', path }).catch((e) => global.UI.toast(e.message, 'err'));
 
   global.Platform = P;
 })(window);

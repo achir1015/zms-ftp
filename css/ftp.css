@@ -83,3 +83,7 @@ body.mini .full-only { display: none !important; }
 .gauge i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #22c55e, #84cc16); }
 .gauge.warn i { background: linear-gradient(90deg, #f59e0b, #f97316); } .gauge.emg i { background: linear-gradient(90deg, #ef4444, #b91c1c); }
 .gauge .mk { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #0f172a; opacity: .5; }
+
+/* 線上版提示列 */
+.online-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 14px; background: #eef2ff; color: #3730a3; border-bottom: 1px solid #c7d2fe; font-size: 14px; }
+.online-bar .grow { flex: 1; min-width: 220px; }

@@ -96,7 +96,10 @@ def _alive(info):
 
 
 def _launch():
-    if getattr(sys, "frozen", False):
+    if getattr(sys, "frozen", False) and sys.platform == "darwin":
+        app = os.path.abspath(os.path.join(program_dir(), "..", ".."))      # …/資料助秘FTP伺服器.app
+        cmd = ["open", app] if app.endswith(".app") else [os.path.join(program_dir(), "ZMSFtp")]
+    elif getattr(sys, "frozen", False):
         cmd = [os.path.join(program_dir(), "ZMSFtp.exe")]
     else:
         w = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")

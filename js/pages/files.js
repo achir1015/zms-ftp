@@ -38,9 +38,9 @@
         h('div', { class: 'row-flex' }, h('h2', { class: 'grow', style: { margin: 0 } }, '📂 分享區'),
           can ? h('button', { onclick: () => this.mkdir() }, '📁 新資料夾') : null,
           P.can('IMP', 2) ? h('button', { class: 'primary', onclick: () => global.App.go('imports', { target: d.path }) }, '📥 匯入檔案到這裡') : null,
-          h('button', { onclick: () => P.openPath(d.abs) }, '在檔案總管打開'),
+          P.local ? null : h('button', { onclick: () => P.openPath(d.abs) }, '在檔案總管打開'),
           can ? h('button', { class: 'danger', onclick: () => this.del() }, '🗑 刪除勾選') : null),
-        h('p', { class: 'hint small' }, '位置：' + d.abs + '。這裡就是別人連進來看到的內容。要放檔案進來請用「匯入」，會先掃毒；直接複製進資料夾不會經過掃毒。'),
+        h('p', { class: 'hint small' }, P.local ? '線上版：檔案存在這台瀏覽器裡，按兩下檔案就會下載。要放檔案進來請用「匯入」（也可以直接把檔案或資料夾拖進視窗），會先掃毒。' : '位置：' + d.abs + '。這裡就是別人連進來看到的內容。要放檔案進來請用「匯入」，會先掃毒；直接複製進資料夾不會經過掃毒。'),
         crumbs,
         h('div', { class: 'table-wrap' }, h('table', { class: 'grid flist' }, h('thead', {}, h('tr', {}, h('th', {}), h('th', {}, '名稱'), h('th', {}, '大小'), h('th', {}, '修改時間'), h('th', {}))), tb)),
         !d.items.length ? h('p', { class: 'muted' }, '這個資料夾是空的。') : null));

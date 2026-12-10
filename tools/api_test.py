@@ -183,7 +183,7 @@ def main():
                 if g["status"] in ("paused", "done", "partial", "failed"):
                     break
                 time.sleep(1)
-        sts = {i["src"].split("\\")[-1]: i["status"] for i in g["items"]}
+        sts = {i["src"].replace("\\", "/").split("/")[-1]: i["status"] for i in g["items"]}
         check("EICAR 匯入前擋下或被即時保護移除", sts.get("免費遊戲.com", "missing") in ("blocked", "missing", "infected"), sts)
         check("正常檔案匯入", sts.get("說明.txt") == "done", sts)
     # 來源消失 → 等待來源；用標記取消

@@ -94,6 +94,11 @@
     async firewall() {
       let st = { supported: false };
       try { st = await P.get('firewall'); } catch (e) { /* 略過 */ }
+      if (P.local) { UI.alert('線上版是在瀏覽器裡模擬，不需要設定防火牆。安裝電腦版後，再用這個按鈕讓區網的電腦和手機連得進來。', '🧱 防火牆'); return; }
+      if (!st.supported) {
+        UI.alert('Mac：第一次有別台電腦或手機連進來時，macOS 會問「是否允許接受連入連線」，請按「允許」。\n如果打開了「系統設定 → 網路 → 防火牆」並設成「阻擋所有連入連線」，請改成允許本程式。', '🧱 防火牆');
+        return;
+      }
       const pub = h('input', { type: 'checkbox' });
       UI.dialog({ title: '🧱 Windows 防火牆', width: '560px', body: h('div', {},
         h('p', {}, st.exists ? '✅ 已經有「資料助秘FTP伺服器」的防火牆規則。' : '還沒有防火牆規則，別台電腦、手機可能連不進來。'),
