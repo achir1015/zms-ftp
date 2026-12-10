@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>資料助秘FTP伺服器</title>
+<meta name="description" content="快速架設區網 FTP 伺服器：上課、遊覽車、營隊一鍵建立帳號；觀測視窗看連線與速度；上傳與匯入前後病毒木馬偵測；匯入排程與匯入標記；空間不足緊急控管；FTP MCP。">
+<meta name="theme-color" content="#1b3f8b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ftp.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand" id="brand"><img src="icons/icon-192.png" alt=""><div><b>資料助秘</b><span>FTP伺服器</span></div></div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="right">
+    <span id="srvLight" class="srv-light" title="伺服器狀態"></span>
+    <button id="btnGuide" class="ghost" title="小柯用真人語音一步一步示範">🔊 語音教學</button>
+    <button id="btnUser" class="ghost" title="帳號"></button>
+  </div>
+</header>
+<main id="main"></main>
+<div id="splash"><img src="icons/icon-192.png" alt=""><p id="splashMsg">載入中…</p></div>
+
+<script src="js/version.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/platform.js"></script>
+<script src="js/fmt.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pages/home.js"></script>
+<script src="js/pages/monitor.js"></script>
+<script src="js/pages/accounts.js"></script>
+<script src="js/pages/files.js"></script>
+<script src="js/pages/imports.js"></script>
+<script src="js/pages/antivirus.js"></script>
+<script src="js/pages/space.js"></script>
+<script src="js/pages/admin.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/guide.js"></script>
+<script>App.start();</script>
+</body>
+</html>

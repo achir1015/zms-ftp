@@ -1,0 +1,53 @@
+/* 網頁分享（手機、平板、別台電腦用瀏覽器上傳下載） */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; background: #eef2f7; color: #1e293b; font-size: 16px; padding-bottom: env(safe-area-inset-bottom); }
+header { background: linear-gradient(90deg, #1b3f8b, #2b5fc4); color: #fff; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; position: sticky; top: 0; z-index: 5; }
+header img { width: 38px; height: 38px; border-radius: 9px; }
+header div { flex: 1; display: flex; flex-direction: column; line-height: 1.2; min-width: 0; white-space: nowrap; }
+header b { font-size: 15px; }
+header button { padding: 6px 10px; font-size: 13px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header span { font-size: 12px; opacity: .85; }
+header button { background: rgba(255,255,255,.16); color: #fff; border: 0; }
+button { font: inherit; border: 1px solid #c8d2e0; background: #fff; border-radius: 10px; padding: 9px 14px; cursor: pointer; color: #1e293b; }
+button.primary { background: #2563eb; border-color: #1d4ed8; color: #fff; }
+button.danger { color: #b91c1c; border-color: #fca5a5; }
+button:disabled { opacity: .5; }
+input { font: inherit; border: 1px solid #c8d2e0; border-radius: 10px; padding: 11px 12px; width: 100%; }
+main { max-width: 900px; margin: 0 auto; padding: 12px; }
+.card { background: #fff; border: 1px solid #dde3ec; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+.login { max-width: 400px; margin: 30px auto; display: flex; flex-direction: column; gap: 10px; }
+.login h2 { margin: 0 0 6px; }
+.err { color: #dc2626; min-height: 20px; font-size: 14px; }
+.hint { color: #64748b; font-size: 14px; line-height: 1.6; }
+.hide { display: none !important; }
+.banner { margin: 10px auto 0; max-width: 900px; border-radius: 12px; padding: 10px 14px; background: #fef2f2; border: 2px solid #fca5a5; color: #991b1b; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 10px; font-size: 15px; }
+.crumbs button { padding: 4px 9px; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.tools .up { flex: 1; min-width: 160px; }
+.list { background: #fff; border: 1px solid #dde3ec; border-radius: 14px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-bottom: 1px solid #eef2f7; }
+.row:last-child { border-bottom: 0; }
+.row .ic { font-size: 26px; width: 34px; text-align: center; flex: none; }
+.row .nm { flex: 1; min-width: 0; }
+.row .nm b { display: block; font-weight: 500; word-break: break-all; }
+.row .nm small { color: #64748b; }
+.row img.th { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; flex: none; }
+.row button { padding: 6px 10px; font-size: 14px; }
+.row.dir { cursor: pointer; }
+.row.dir:active { background: #f1f6fd; }
+.empty { padding: 30px; text-align: center; color: #94a3b8; }
+.q { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 620px; margin: 0 auto; background: #0f172a; color: #e2e8f0; border-radius: 14px; padding: 10px 14px; font-size: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.3); z-index: 9; }
+.q .it { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+.q .it span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { height: 5px; background: #334155; border-radius: 9px; overflow: hidden; margin-top: 2px; }
+.bar i { display: block; height: 100%; background: #38bdf8; }
+.helper { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.helper img { width: 52px; height: 52px; border-radius: 12px; }
+.helper .t { flex: 1; font-size: 14px; min-width: 200px; }
+.helper .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+#drop { position: fixed; inset: 0; background: rgba(37,99,235,.85); color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; z-index: 20; }
+.me { font-size: 13px; color: #64748b; margin-bottom: 8px; }
+.viewer { position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 30; display: flex; align-items: center; justify-content: center; }
+.viewer img, .viewer video { max-width: 96vw; max-height: 88vh; }
+.viewer button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; }
